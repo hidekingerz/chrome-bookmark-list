@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Chrome Bookmark List",
-  "version": "4.3.1",
+  "version": "4.4.0",
   "minimum_chrome_version": "156",
   "description": "新しいタブにブックマークをフォルダ別に表示し、編集や並べ替えもできる。履歴の検索と、最近閉じたタブの復元にも対応",
   "permissions": [
