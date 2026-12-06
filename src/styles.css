@@ -113,6 +113,41 @@ header h1 {
   color: transparent;
 }
 
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 100%;
+}
+
+.shortcut-help-button {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  font-size: 18px;
+  line-height: 1;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  box-shadow: var(--shadow-sm);
+  cursor: pointer;
+  transition: background-color var(--transition), border-color var(--transition);
+}
+
+.shortcut-help-button:hover {
+  background: var(--surface-hover);
+  border-color: var(--accent);
+}
+
+.shortcut-help-button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
 /* =========================================================================
    タブナビゲーション
    ========================================================================= */
@@ -1089,6 +1124,8 @@ body.dragging-folder {
 
 .calendar-day {
   aspect-ratio: 1;
+  padding: 0;
+  font-family: inherit;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -1107,6 +1144,11 @@ body.dragging-folder {
   background: var(--accent-soft);
   border-color: var(--accent);
   transform: scale(1.05);
+}
+
+.calendar-day:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
 .calendar-day.other-month {

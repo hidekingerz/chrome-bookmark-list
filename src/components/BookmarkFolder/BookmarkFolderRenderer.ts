@@ -73,7 +73,7 @@ export class BookmarkFolderRenderer {
           <h2 class="folder-title">${safeTitle}</h2>
           ${hasSubfolders ? `<span class="subfolder-count">${subfolderLabel}</span>` : ''}
         </div>
-        <span class="bookmark-count" aria-hidden="true">${totalBookmarks}</span>
+        <span class="bookmark-count" aria-hidden="true" title="${hasSubfolders ? `サブフォルダを含めて ${totalBookmarks} 件` : `${totalBookmarks} 件`}">${totalBookmarks}</span>
       </div>
     `;
   }

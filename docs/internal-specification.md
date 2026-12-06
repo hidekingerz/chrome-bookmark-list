@@ -287,6 +287,10 @@ document.addEventListener('DOMContentLoaded', async () => {
 
 **ショートカット一覧**: `ShortcutHelp` だけは `Dialog` の基盤を使わず、ネイティブの `<dialog closedby="any">` を `showModal()` で開く。`Esc` と外側のクリックで閉じる動作、背後を操作できなくすること、閉じた後のフォーカスの戻しはブラウザに任せる。要素の後始末は `close` イベントで行う（閉じるボタン・`Esc`・外側のクリックのどれでも同じ経路）。ダイアログの中の `Esc` は `stopPropagation()` して、`BookmarkSelection` の選択解除に届かせない（閉じる既定の動作は止めない）。
 
+**ショートカット一覧の入口**: `KeyboardShortcuts.initialize()` は、`?` キーに加えてヘッダーの `#shortcutHelpButton` のクリックでも `showHelp()` を呼ぶ。
+
+**カレンダーの日付のキーボード操作**: `CalendarHistoryPanel` は今月の日付を `<button>` で描き、ロービングタブインデックス（`tabindex="0"` は 1 つだけ）にする。クリックと `keydown` は `.calendar-days` に 1 回だけ登録したイベント委譲で受ける。矢印・`Home`・`End` は `preventDefault()` と `stopPropagation()` をして、`KeyboardShortcuts` の ↑/↓ とページのスクロールに渡さない。選んだ後の再描画では、描画前に日付にフォーカスがあったときだけ選んだ日にフォーカスを戻す。
+
 **名前の入力欄の Enter**: `FolderCreator` / `FolderRenamer` の入力欄は、`keydown` の `Enter` で決定する。`event.isComposing` が true のとき（日本語入力の変換確定）は何もしない。
 
 #### 2.4 BookmarkDragAndDrop コンポーネント

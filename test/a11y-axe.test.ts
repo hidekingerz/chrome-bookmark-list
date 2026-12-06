@@ -366,6 +366,18 @@ describe('アクセシビリティの自動検査（axe-core）', () => {
       expect(header.getAttribute('aria-label')).toBe('フォルダ「趣味」 0件');
     });
 
+    it('件数の丸い数字には、サブフォルダの中も数えていることをマウスを載せたときに示す', () => {
+      const count = (id: string) =>
+        container
+          .querySelector(`[data-folder-id="${id}"] > .folder-header`)
+          ?.querySelector('.bookmark-count');
+
+      expect(count('10')?.getAttribute('title')).toBe(
+        'サブフォルダを含めて 3 件'
+      );
+      expect(count('11')?.getAttribute('title')).toBe('0 件');
+    });
+
     it('ブックマークの編集ダイアログのエラー文は、出たときに読み上げられる', async () => {
       await new BookmarkEditor().handleBookmarkEdit(
         button('101', 'bookmark-edit-btn')

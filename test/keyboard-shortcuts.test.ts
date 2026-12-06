@@ -196,6 +196,18 @@ describe('KeyboardShortcuts', () => {
     expect(dialog).not.toBeNull();
   });
 
+  it('ヘッダーのボタンを押すとショートカットヘルプが表示される', () => {
+    const button = document.createElement('button');
+    button.id = 'shortcutHelpButton';
+    document.body.appendChild(button);
+    KeyboardShortcuts.getInstance().initialize();
+
+    expect(document.getElementById('shortcut-help-dialog')).toBeNull();
+    button.click();
+
+    expect(document.getElementById('shortcut-help-dialog')).not.toBeNull();
+  });
+
   it('ショートカット一覧が開いている間は、↓ で背後の一覧のフォーカスを動かさない', () => {
     KeyboardShortcuts.getInstance().initialize();
     const items = document.querySelectorAll<HTMLElement>('.bookmark-item');

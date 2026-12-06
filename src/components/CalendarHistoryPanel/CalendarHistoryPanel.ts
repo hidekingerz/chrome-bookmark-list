@@ -95,6 +95,20 @@ export class CalendarHistoryPanel {
         await this.changeMonth(1);
       });
 
+    // 日付の選択（イベント委譲。日付のボタンは描画のたびに作り直す）
+    const daysElement =
+      this.container.querySelector<HTMLElement>('.calendar-days');
+    daysElement?.addEventListener('click', (e) => {
+      const day = (e.target as HTMLElement).closest<HTMLButtonElement>(
+        'button.calendar-day'
+      );
+      const dateKey = day?.getAttribute('data-date');
+      if (dateKey) this.selectDate(dateKey);
+    });
+    daysElement?.addEventListener('keydown', (e) =>
+      this.handleDayKeydown(e as KeyboardEvent, daysElement)
+    );
+
     // 検索入力の監視
     // selectedDate が無くても毎回 renderTimeline を呼ぶことで、入力ごとに DOM が更新され
     // ブラウザの undo (Cmd+Z) が他の検索欄と同様に細かい単位で動くようにする
@@ -248,6 +262,11 @@ export class CalendarHistoryPanel {
     // 今月の日付
     const today = new Date();
     today.setHours(0, 0, 0, 0);
+    // 描画し直す前に日付にフォーカスがあったら、描画後も日付にフォーカスを戻す
+    const hadFocus = daysElement.contains(
+      this.container.ownerDocument.activeElement
+    );
+    const focusKey = this.getRovingFocusKey(today);
 
     for (let day = 1; day <= daysInMonth; day++) {
       const date = new Date(
@@ -261,7 +280,8 @@ export class CalendarHistoryPanel {
 
       const isToday = date.getTime() === today.getTime();
       const isSelected =
-        this.selectedDate && date.getTime() === this.selectedDate.getTime();
+        this.selectedDate !== null &&
+        date.getTime() === this.selectedDate.getTime();
 
       let classes = 'calendar-day';
       if (isToday) classes += ' today';
@@ -273,11 +293,16 @@ export class CalendarHistoryPanel {
           ? `<div class="history-indicator" data-count="${historyCount}"></div>`
           : '';
 
+      const label = `${month}月${day}日 ${historyCount > 0 ? `履歴${historyCount}件` : '履歴なし'}`;
+      // キーボードでは矢印キーで日付間を移動する（Tab で止まるのは 1 日分だけ）
+      const tabindex = dateKey === focusKey ? '0' : '-1';
+
       html += `
-        <div class="${classes}" data-date="${dateKey}">
-          <span class="day-number">${day}</span>
+        <button type="button" class="${classes}" data-date="${dateKey}" tabindex="${tabindex}"
+          aria-label="${label}" aria-pressed="${isSelected ? 'true' : 'false'}"${isToday ? ' aria-current="date"' : ''}>
+          <span class="day-number" aria-hidden="true">${day}</span>
           ${indicator}
-        </div>
+        </button>
       `;
     }
 
@@ -289,21 +314,72 @@ export class CalendarHistoryPanel {
 
     daysElement.innerHTML = html;
 
-    // 日付クリックイベント
-    const dayElements = daysElement.querySelectorAll(
-      '.calendar-day:not(.other-month)'
-    );
-    for (const dayElement of dayElements) {
-      dayElement.addEventListener('click', () => {
-        const dateKey = dayElement.getAttribute('data-date');
-        if (dateKey) {
-          const [year, month, day] = dateKey.split('-').map(Number);
-          this.selectedDate = new Date(year, month - 1, day);
-          this.renderCalendar();
-          this.renderTimeline(this.selectedDate);
-        }
-      });
+    if (hadFocus) {
+      daysElement
+        .querySelector<HTMLButtonElement>(`[data-date="${focusKey}"]`)
+        ?.focus();
     }
+  }
+
+  /**
+   * Tab で日付の並びに入ったときにフォーカスする日（キー）。
+   * 表示中の月にあれば選択中の日、なければ今日、どちらもなければ 1 日。
+   */
+  private getRovingFocusKey(today: Date): string {
+    const year = this.currentMonth.getFullYear();
+    const month = this.currentMonth.getMonth();
+    const inMonth = (d: Date | null): d is Date =>
+      d !== null && d.getFullYear() === year && d.getMonth() === month;
+    if (inMonth(this.selectedDate)) return this.getDateKey(this.selectedDate);
+    if (inMonth(today)) return this.getDateKey(today);
+    return this.getDateKey(new Date(year, month, 1));
+  }
+
+  private selectDate(dateKey: string): void {
+    const [year, month, day] = dateKey.split('-').map(Number);
+    this.selectedDate = new Date(year, month - 1, day);
+    this.renderCalendar();
+    this.renderTimeline(this.selectedDate);
+  }
+
+  /**
+   * 日付の上での矢印キー・Home・End。表示中の月の中で移動し、月の端で止まる。
+   * 選ぶのは Enter / Space（ボタンの標準動作）で、移動だけでは選ばない。
+   */
+  private handleDayKeydown(e: KeyboardEvent, daysElement: HTMLElement): void {
+    const current = (e.target as HTMLElement).closest<HTMLButtonElement>(
+      'button.calendar-day'
+    );
+    if (!current) return;
+
+    const buttons = Array.from(
+      daysElement.querySelectorAll<HTMLButtonElement>('button.calendar-day')
+    );
+    const index = buttons.indexOf(current);
+    const offsets: Record<string, number> = {
+      ArrowLeft: -1,
+      ArrowRight: 1,
+      ArrowUp: -7,
+      ArrowDown: 7,
+    };
+
+    let next: number;
+    if (e.key in offsets) {
+      next = Math.min(Math.max(index + offsets[e.key], 0), buttons.length - 1);
+    } else if (e.key === 'Home') {
+      next = 0;
+    } else if (e.key === 'End') {
+      next = buttons.length - 1;
+    } else {
+      return;
+    }
+
+    // 一覧用の ↑ / ↓ ショートカットやページのスクロールに渡さない
+    e.preventDefault();
+    e.stopPropagation();
+    current.tabIndex = -1;
+    buttons[next].tabIndex = 0;
+    buttons[next].focus();
   }
 
   /**

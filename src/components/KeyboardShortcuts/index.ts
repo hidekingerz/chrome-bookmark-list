@@ -55,6 +55,11 @@ export class KeyboardShortcuts {
       this.handleKeydown(e);
     };
     document.addEventListener('keydown', this.keydownHandler);
+
+    // ヘッダーのボタンからも一覧を開けるようにする（? キーを知らない人向けの入口）
+    document
+      .getElementById('shortcutHelpButton')
+      ?.addEventListener('click', () => this.showHelp());
   }
 
   /**
