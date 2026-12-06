@@ -99,7 +99,7 @@ chrome-bookmark-list/
 │   │   ├── Dialog/              # モーダルダイアログ共通基盤
 │   │   │   └── index.ts                     # openDialog / confirmDialog / alertDialog / errorDialog / showDialogError
 │   │   ├── HistoryList/         # 履歴系パネル共通の行描画
-│   │   │   └── index.ts                     # renderHistoryListItem / formatDateTime / matchesSearchTerm
+│   │   │   └── index.ts                     # renderHistoryListItem / formatDateTime / formatTime / matchesSearchTerm
 │   │   └── UndoManager/         # Undo 機能
 │   │       ├── index.ts                     # Undo本体
 │   │       ├── moveBack.ts                  # 1 件の Undo の move index 補正
@@ -289,7 +289,9 @@ document.addEventListener('DOMContentLoaded', async () => {
 
 **ショートカット一覧の入口**: `KeyboardShortcuts.initialize()` は、`?` キーに加えてヘッダーの `#shortcutHelpButton` のクリックでも `showHelp()` を呼ぶ。
 
-**カレンダーの日付のキーボード操作**: `CalendarHistoryPanel` は今月の日付を `<button>` で描き、ロービングタブインデックス（`tabindex="0"` は 1 つだけ）にする。クリックと `keydown` は `.calendar-days` に 1 回だけ登録したイベント委譲で受ける。矢印・`Home`・`End` は `preventDefault()` と `stopPropagation()` をして、`KeyboardShortcuts` の ↑/↓ とページのスクロールに渡さない。選んだ後の再描画では、描画前に日付にフォーカスがあったときだけ選んだ日にフォーカスを戻す。
+**カレンダーの日付のキーボード操作**: `CalendarHistoryPanel` は今月の日付を `<button>` で描き、ロービングタブインデックス（`tabindex="0"` は 1 つだけ）にする。クリックと `keydown` は `.calendar-days` に 1 回だけ登録したイベント委譲で受ける。矢印・`Home`・`End` は `preventDefault()` と `stopPropagation()` をして、`KeyboardShortcuts` の ↑/↓ とページのスクロールに渡さない。選んだ後の再描画では、描画前に日付にフォーカスがあったときだけ選んだ日にフォーカスを戻す。`activate()` は、まだ日付を選んでいなければ（表示中の月にある）今日を選ぶ。未来の日は `aria-disabled="true"` と `.future` を付け、クリックを無視する（`disabled` にしないのは、矢印キーで通り抜けられるようにするため）。
+
+**最近の履歴の表示**: `HistoryPanel` は絞り込んだ項目を `lastVisitTime` の新しい順に並べ、ローカル時刻の日付ごとに `.history-day-group`（見出し `.history-day-heading` と `.history-list.history-list--rows`）にまとめる。見出しは `formatDayHeading()` が作る。`renderHistoryListItem()` は、`subtitle` が `title` と同じとき URL 行（`.history-item-url`）を描かない。
 
 **名前の入力欄の Enter**: `FolderCreator` / `FolderRenamer` の入力欄は、`keydown` の `Enter` で決定する。`event.isComposing` が true のとき（日本語入力の変換確定）は何もしない。
 

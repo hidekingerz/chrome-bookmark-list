@@ -961,6 +961,74 @@ body.dragging-folder {
   gap: 12px;
 }
 
+/* 最近の履歴：日付ごとの見出しと、1 列の行リスト */
+.history-day-group + .history-day-group {
+  margin-top: 24px;
+}
+
+.history-day-heading {
+  margin: 0 0 10px 4px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.history-list--rows {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
+}
+
+.history-list--rows .history-item {
+  align-items: center;
+  padding: 10px 16px;
+  border: none;
+  border-bottom: 1px solid var(--border);
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.history-list--rows .history-item:last-child {
+  border-bottom: none;
+}
+
+.history-list--rows .history-item:hover {
+  transform: none;
+  box-shadow: none;
+}
+
+.history-list--rows .history-item-icon {
+  margin-top: 0;
+}
+
+.history-list--rows .history-item-content {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 16px;
+  align-items: center;
+}
+
+.history-list--rows .history-item-title,
+.history-list--rows .history-item-url {
+  grid-column: 1;
+  margin-bottom: 0;
+}
+
+.history-list--rows .history-item-title {
+  margin-bottom: 2px;
+}
+
+.history-list--rows .history-item-meta {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  gap: 12px;
+}
+
 .history-item {
   display: flex;
   align-items: flex-start;
@@ -1140,7 +1208,7 @@ body.dragging-folder {
   transition: all var(--transition);
 }
 
-.calendar-day:not(.other-month):not(.selected):hover {
+.calendar-day:not(.other-month):not(.selected):not(.future):hover {
   background: var(--accent-soft);
   border-color: var(--accent);
   transform: scale(1.05);
@@ -1158,9 +1226,20 @@ body.dragging-folder {
   cursor: default;
 }
 
+/* 履歴のない日は枠を付けず、履歴のある日（枠と点）を目立たせる */
+.calendar-day:not(.has-history):not(.selected) {
+  background: transparent;
+  border-color: transparent;
+}
+
+/* 未来の日は選べない */
+.calendar-day.future {
+  color: var(--text-subtle);
+  cursor: default;
+}
+
+/* 今日は数字の色だけで示し、塗りと枠は選んだ日に使う */
 .calendar-day.today {
-  background: var(--accent-soft);
-  border-color: var(--accent);
   font-weight: 700;
   color: var(--accent-text);
 }

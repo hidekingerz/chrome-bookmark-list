@@ -1,15 +1,38 @@
 import { loadFavicons } from '../../scripts/favicon.js';
 import { getRecentHistory, type HistoryItem } from '../../scripts/history.js';
 import {
-  formatDateTime,
+  formatTime,
   matchesSearchTerm,
   renderHistoryListItem,
 } from '../HistoryList/index.js';
 
+const WEEKDAYS = ['日', '月', '火', '水', '木', '金', '土'];
+
+/** その日の 0 時（ローカル時刻）のエポックミリ秒 */
+function startOfDay(epochMs: number): number {
+  const d = new Date(epochMs);
+  d.setHours(0, 0, 0, 0);
+  return d.getTime();
+}
+
+/**
+ * 日付の見出し。今日・昨日はその語を前に付ける（例: 「今日 12月6日（日）」「12月4日（金）」）。
+ */
+export function formatDayHeading(dayStart: number, now = Date.now()): string {
+  const d = new Date(dayStart);
+  const date = `${d.getMonth() + 1}月${d.getDate()}日（${WEEKDAYS[d.getDay()]}）`;
+  const today = startOfDay(now);
+  const yesterday = startOfDay(today - 1);
+  if (dayStart === today) return `今日 ${date}`;
+  if (dayStart === yesterday) return `昨日 ${date}`;
+  return date;
+}
+
 /**
  * 「最近の履歴」タブパネル
  *
- * 過去7日間の履歴を一覧表示し、検索でフィルタリングできる。
+ * 過去7日間の履歴を、新しい順に日付ごとの見出しを付けた 1 列のリストで表示し、
+ * 検索でフィルタリングできる。
  * 与えられたコンテナ要素の中にUIを構築する。
  */
 export class HistoryPanel {
@@ -91,10 +114,33 @@ export class HistoryPanel {
       return;
     }
 
-    const html = this.filteredHistoryItems
-      .map((item) => this.renderHistoryItem(item))
+    // 新しい順に並べ、日付ごとにまとめる
+    const groups: { dayStart: number; items: HistoryItem[] }[] = [];
+    for (const item of [...this.filteredHistoryItems].sort(
+      (a, b) => b.lastVisitTime - a.lastVisitTime
+    )) {
+      const dayStart = startOfDay(item.lastVisitTime);
+      const last = groups[groups.length - 1];
+      if (last && last.dayStart === dayStart) {
+        last.items.push(item);
+      } else {
+        groups.push({ dayStart, items: [item] });
+      }
+    }
+
+    const now = Date.now();
+    this.contentElement.innerHTML = groups
+      .map(
+        (group) => `
+          <section class="history-day-group">
+            <h3 class="history-day-heading">${formatDayHeading(group.dayStart, now)}</h3>
+            <div class="history-list history-list--rows">${group.items
+              .map((item) => this.renderHistoryItem(item))
+              .join('')}</div>
+          </section>
+        `
+      )
       .join('');
-    this.contentElement.innerHTML = `<div class="history-list">${html}</div>`;
 
     // Faviconの非同期読み込み
     void loadFavicons(this.container, '.history-favicon');
@@ -108,7 +154,7 @@ export class HistoryPanel {
       meta: [
         {
           className: 'history-item-date',
-          text: formatDateTime(item.lastVisitTime),
+          text: formatTime(item.lastVisitTime),
         },
         {
           className: 'history-item-count',

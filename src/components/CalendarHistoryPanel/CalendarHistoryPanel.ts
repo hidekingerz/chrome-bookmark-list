@@ -102,6 +102,7 @@ export class CalendarHistoryPanel {
       const day = (e.target as HTMLElement).closest<HTMLButtonElement>(
         'button.calendar-day'
       );
+      if (day?.getAttribute('aria-disabled') === 'true') return;
       const dateKey = day?.getAttribute('data-date');
       if (dateKey) this.selectDate(dateKey);
     });
@@ -144,6 +145,18 @@ export class CalendarHistoryPanel {
    */
   public async activate(): Promise<void> {
     await this.loadMonthHistory();
+    // 初めて開いたときは、表示中の月にある今日を選んだ状態にする
+    if (!this.selectedDate) {
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      if (
+        today.getFullYear() === this.currentMonth.getFullYear() &&
+        today.getMonth() === this.currentMonth.getMonth()
+      ) {
+        this.selectedDate = today;
+        this.renderTimeline(today);
+      }
+    }
     this.renderCalendar();
   }
 
@@ -279,6 +292,7 @@ export class CalendarHistoryPanel {
       const historyCount = dayHistory?.historyCount || 0;
 
       const isToday = date.getTime() === today.getTime();
+      const isFuture = date.getTime() > today.getTime();
       const isSelected =
         this.selectedDate !== null &&
         date.getTime() === this.selectedDate.getTime();
@@ -287,6 +301,7 @@ export class CalendarHistoryPanel {
       if (isToday) classes += ' today';
       if (isSelected) classes += ' selected';
       if (historyCount > 0) classes += ' has-history';
+      if (isFuture) classes += ' future';
 
       const indicator =
         historyCount > 0
@@ -294,12 +309,14 @@ export class CalendarHistoryPanel {
           : '';
 
       const label = `${month}月${day}日 ${historyCount > 0 ? `履歴${historyCount}件` : '履歴なし'}`;
+      // 未来の日は選べない。矢印キーで通り抜けられるよう、disabled ではなく aria-disabled にする
+      const disabledAttr = isFuture ? ' aria-disabled="true"' : '';
       // キーボードでは矢印キーで日付間を移動する（Tab で止まるのは 1 日分だけ）
       const tabindex = dateKey === focusKey ? '0' : '-1';
 
       html += `
         <button type="button" class="${classes}" data-date="${dateKey}" tabindex="${tabindex}"
-          aria-label="${label}" aria-pressed="${isSelected ? 'true' : 'false'}"${isToday ? ' aria-current="date"' : ''}>
+          aria-label="${label}" aria-pressed="${isSelected ? 'true' : 'false'}"${isToday ? ' aria-current="date"' : ''}${disabledAttr}>
           <span class="day-number" aria-hidden="true">${day}</span>
           ${indicator}
         </button>

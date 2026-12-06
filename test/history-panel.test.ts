@@ -193,7 +193,7 @@ describe('HistoryPanel', () => {
       );
     });
 
-    it('日付と時刻が正しく表示される', async () => {
+    it('各行には時刻だけを出し、日付は見出しに出す', async () => {
       mockGetRecentHistory.mockResolvedValue([
         {
           id: '1',
@@ -208,9 +208,79 @@ describe('HistoryPanel', () => {
       await panel.activate();
 
       const dateElement = document.querySelector('.history-item-date');
-      expect(dateElement?.textContent).toMatch(
-        /\d{4}\/\d{1,2}\/\d{1,2} \d{1,2}:\d{2}/
+      expect(dateElement?.textContent).toMatch(/^\d{2}:\d{2}$/);
+      const visited = new Date(1640995200000);
+      expect(document.querySelector('.history-day-heading')?.textContent).toBe(
+        `${visited.getMonth() + 1}月${visited.getDate()}日（${'日月火水木金土'[visited.getDay()]}）`
       );
+    });
+  });
+
+  describe('日付ごとの見出しと並び順', () => {
+    // 2026-12-06（日）12:00 を「今」に固定する
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ['Date'] });
+      vi.setSystemTime(new Date(2026, 11, 6, 12, 0, 0));
+      panel = new HistoryPanel(container);
+    });
+
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    const at = (d: number, h: number) => new Date(2026, 11, d, h, 0).getTime();
+    const visit = (id: string, lastVisitTime: number) => ({
+      id,
+      url: `https://${id}.example.com`,
+      title: id,
+      lastVisitTime,
+      visitCount: 1,
+      typedCount: 0,
+    });
+    const groups = () =>
+      Array.from(container.querySelectorAll('.history-day-group')).map((g) => [
+        g.querySelector('.history-day-heading')?.textContent,
+        Array.from(g.querySelectorAll('.history-item-title')).map(
+          (t) => t.textContent
+        ),
+      ]);
+
+    it('新しい順に並べ、日付ごとに見出しを付ける。今日と昨日はその語を前に付ける', async () => {
+      // 古い順・ばらばらの順で返っても、新しい順にまとめる
+      mockGetRecentHistory.mockResolvedValue([
+        visit('d4', at(4, 9)),
+        visit('t1', at(6, 8)),
+        visit('y1', at(5, 22)),
+        visit('t2', at(6, 11)),
+      ]);
+
+      await panel.activate();
+
+      expect(groups()).toEqual([
+        ['今日 12月6日（日）', ['t2', 't1']],
+        ['昨日 12月5日（土）', ['y1']],
+        ['12月4日（金）', ['d4']],
+      ]);
+    });
+
+    it('検索で絞り込んでも、残った項目だけで日付ごとにまとめる', async () => {
+      mockGetRecentHistory.mockResolvedValue([
+        visit('alpha', at(6, 8)),
+        visit('beta', at(5, 9)),
+        visit('alpha2', at(4, 9)),
+      ]);
+      await panel.activate();
+
+      const input = container.querySelector(
+        '.history-search-input'
+      ) as HTMLInputElement;
+      input.value = 'alpha';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+
+      expect(groups()).toEqual([
+        ['今日 12月6日（日）', ['alpha']],
+        ['12月4日（金）', ['alpha2']],
+      ]);
     });
   });
 
