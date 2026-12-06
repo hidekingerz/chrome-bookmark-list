@@ -8,7 +8,7 @@ export interface HistoryListItemView {
   /** クリック先 URL（title の data-url と favicon の data-favicon-url に使う） */
   url: string;
   title: string;
-  /** URL 行に表示する文字列（URL 全体 or ドメイン） */
+  /** URL 行に表示する文字列（URL 全体 or ドメイン）。title と同じなら URL 行は描画しない */
   subtitle: string;
   /**
    * メタ行。空なら描画しない。
@@ -41,6 +41,12 @@ export function renderHistoryListItem(view: HistoryListItemView): string {
           .join('')}</div>`
       : '';
 
+  // タイトルの無いページは URL をタイトルにしているので、同じ文字を 2 行続けて出さない
+  const urlHtml =
+    view.subtitle === view.title
+      ? ''
+      : `<div class="history-item-url">${escapeHtml(view.subtitle)}</div>`;
+
   return `
       <div class="history-item"${attrs}>
         <div class="history-item-icon">
@@ -49,7 +55,7 @@ export function renderHistoryListItem(view: HistoryListItemView): string {
         </div>
         <div class="history-item-content">
           <a href="#" class="history-item-title" data-url="${safeUrl}">${escapeHtml(view.title)}</a>
-          <div class="history-item-url">${escapeHtml(view.subtitle)}</div>${metaHtml}
+          ${urlHtml}${metaHtml}
         </div>
       </div>
     `;
@@ -65,6 +71,14 @@ export function formatDateTime(epochMs: number): string {
       minute: '2-digit',
     }
   )}`;
+}
+
+/** 'HH:MM'（ja-JP ロケール） */
+export function formatTime(epochMs: number): string {
+  return new Date(epochMs).toLocaleTimeString('ja-JP', {
+    hour: '2-digit',
+    minute: '2-digit',
+  });
 }
 
 /** 'HH:MM:SS'（ja-JP ロケール） */

@@ -271,14 +271,14 @@ describe('CalendarHistoryPanel', () => {
       ).toBe('DIV');
     });
 
-    it('Tab で止まるのは 1 日だけで、選ぶまでは今日、選んだ後は選んだ日になる', async () => {
+    it('Tab で止まるのは 1 日だけで、初めは今日、選んだ後は選んだ日になる', async () => {
       await panel.activate();
       expect(tabStops()).toEqual(['2026-12-16']);
 
-      day(20).click();
+      day(10).click();
 
-      expect(tabStops()).toEqual(['2026-12-20']);
-      expect(day(20).getAttribute('aria-pressed')).toBe('true');
+      expect(tabStops()).toEqual(['2026-12-10']);
+      expect(day(10).getAttribute('aria-pressed')).toBe('true');
       expect(day(16).getAttribute('aria-pressed')).toBe('false');
     });
 
@@ -312,7 +312,12 @@ describe('CalendarHistoryPanel', () => {
       expect(focusedDate()).toBe('2026-12-31');
 
       expect(tabStops()).toEqual(['2026-12-31']);
-      expect(container.querySelector('.calendar-day.selected')).toBeNull();
+      // 移動しても、選んだ日（初めに選ばれている今日）は変わらない
+      expect(
+        container
+          .querySelector('.calendar-day.selected')
+          ?.getAttribute('data-date')
+      ).toBe('2026-12-16');
     });
 
     it('月の端では止まり、前後の月へははみ出さない', async () => {
@@ -344,12 +349,38 @@ describe('CalendarHistoryPanel', () => {
 
     it('日付を選んで描画し直しても、フォーカスは選んだ日に残る', async () => {
       await panel.activate();
-      day(20).focus();
+      day(10).focus();
+
+      day(10).click();
+
+      expect(focusedDate()).toBe('2026-12-10');
+      expect(day(10).classList.contains('selected')).toBe(true);
+    });
+
+    it('初めて開くと今日が選ばれ、その日のタイムラインが出る', async () => {
+      await panel.activate();
+
+      expect(day(16).classList.contains('selected')).toBe(true);
+      expect(
+        container.querySelector('.timeline-placeholder')?.textContent
+      ).toBe('この日の履歴はありません');
+    });
+
+    it('未来の日は選べないと読み上げられ、押しても選ばれない。矢印キーでは通り抜けられる', async () => {
+      await panel.activate();
+
+      expect(day(17).getAttribute('aria-disabled')).toBe('true');
+      expect(day(17).classList.contains('future')).toBe(true);
+      expect(day(16).hasAttribute('aria-disabled')).toBe(false);
+      expect(day(15).hasAttribute('aria-disabled')).toBe(false);
 
       day(20).click();
+      expect(day(20).classList.contains('selected')).toBe(false);
+      expect(day(16).classList.contains('selected')).toBe(true);
 
-      expect(focusedDate()).toBe('2026-12-20');
-      expect(day(20).classList.contains('selected')).toBe(true);
+      day(16).focus();
+      press('ArrowRight');
+      expect(focusedDate()).toBe('2026-12-17');
     });
   });
 
@@ -926,8 +957,8 @@ describe('CalendarHistoryPanel', () => {
     };
 
     it('日付未選択で検索入力するとプレースホルダーが再描画される', async () => {
+      // タブを開く前（activate 前）は、まだ日付を選んでいない
       panel = new CalendarHistoryPanel(container);
-      await panel.activate();
 
       const searchInput = container.querySelector(
         '.calendar-history-search-input'

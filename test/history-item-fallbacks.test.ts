@@ -135,7 +135,8 @@ describe('項目の欠けた履歴・最近閉じたタブの扱い', () => {
       const title = rows[0].querySelector('.history-item-title');
       expect(title?.textContent).toBe('');
       expect(title?.getAttribute('data-url')).toBe('');
-      expect(rows[0].querySelector('.history-item-url')?.textContent).toBe('');
+      // タイトルと同じ文字（空）の URL 行は出さない
+      expect(rows[0].querySelector('.history-item-url')).toBeNull();
       expect(container.querySelector('.timeline-hour-count')?.textContent).toBe(
         '1件'
       );
@@ -152,6 +153,8 @@ describe('項目の欠けた履歴・最近閉じたタブの扱い', () => {
       const title = container.querySelector('.history-item-title');
       expect(title?.textContent).toBe('https://example.com/page');
       expect(title?.getAttribute('data-url')).toBe('https://example.com/page');
+      // 同じ URL を 2 行続けて出さない
+      expect(container.querySelector('.history-item-url')).toBeNull();
     });
 
     it('ホスト名の無い URL (file://) は、ドメイン別の集計で favicon の取得先を空にする', async () => {
