@@ -215,6 +215,144 @@ describe('CalendarHistoryPanel', () => {
     });
   });
 
+  describe('キーボード操作', () => {
+    // 2026年12月は 1 日が火曜日。今日を 16 日（水）に固定する
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ['Date'] });
+      vi.setSystemTime(new Date(2026, 11, 16, 12, 0, 0));
+      panel = new CalendarHistoryPanel(container);
+    });
+
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    const day = (d: number) =>
+      container.querySelector<HTMLElement>(
+        `.calendar-day[data-date="2026-12-${String(d).padStart(2, '0')}"]`
+      ) as HTMLElement;
+    const focusedDate = () =>
+      (document.activeElement as HTMLElement | null)?.getAttribute('data-date');
+    const press = (key: string) => {
+      const event = new dom.window.KeyboardEvent('keydown', {
+        key,
+        bubbles: true,
+        cancelable: true,
+      });
+      document.activeElement?.dispatchEvent(event);
+      return event;
+    };
+    const tabStops = () =>
+      Array.from(
+        container.querySelectorAll('.calendar-days [tabindex="0"]')
+      ).map((el) => el.getAttribute('data-date'));
+
+    it('今月の日付はボタンで、読み上げ用の名前に日付と履歴の件数が入る', async () => {
+      vi.mocked(chrome.history.search).mockResolvedValue([
+        {
+          id: '1',
+          url: 'https://example.com',
+          title: 'Example',
+          lastVisitTime: new Date(2026, 11, 16, 9, 0).getTime(),
+          visitCount: 1,
+          typedCount: 0,
+        },
+      ]);
+      await panel.activate();
+
+      expect(day(16).tagName).toBe('BUTTON');
+      expect(day(16).getAttribute('aria-label')).toBe('12月16日 履歴1件');
+      expect(day(16).getAttribute('aria-current')).toBe('date');
+      expect(day(17).getAttribute('aria-label')).toBe('12月17日 履歴なし');
+      expect(day(17).hasAttribute('aria-current')).toBe(false);
+      // 前月・次月の日付は押せない
+      expect(
+        container.querySelector('.calendar-day.other-month')?.tagName
+      ).toBe('DIV');
+    });
+
+    it('Tab で止まるのは 1 日だけで、選ぶまでは今日、選んだ後は選んだ日になる', async () => {
+      await panel.activate();
+      expect(tabStops()).toEqual(['2026-12-16']);
+
+      day(20).click();
+
+      expect(tabStops()).toEqual(['2026-12-20']);
+      expect(day(20).getAttribute('aria-pressed')).toBe('true');
+      expect(day(16).getAttribute('aria-pressed')).toBe('false');
+    });
+
+    it('今日も選んだ日もない月では、1 日に Tab で止まる', async () => {
+      await panel.activate();
+      (container.querySelector('.prev-month') as HTMLElement).click();
+      await vi.waitFor(() =>
+        expect(
+          container.querySelector('.calendar-month-year')?.textContent
+        ).toBe('2026年 11月')
+      );
+
+      expect(tabStops()).toEqual(['2026-11-01']);
+    });
+
+    it('矢印キーで前後の日・前後の週へ、Home / End で月の初日・末日へ移動する。移動だけでは選ばない', async () => {
+      await panel.activate();
+      day(16).focus();
+
+      press('ArrowRight');
+      expect(focusedDate()).toBe('2026-12-17');
+      press('ArrowDown');
+      expect(focusedDate()).toBe('2026-12-24');
+      press('ArrowLeft');
+      expect(focusedDate()).toBe('2026-12-23');
+      press('ArrowUp');
+      expect(focusedDate()).toBe('2026-12-16');
+      press('Home');
+      expect(focusedDate()).toBe('2026-12-01');
+      press('End');
+      expect(focusedDate()).toBe('2026-12-31');
+
+      expect(tabStops()).toEqual(['2026-12-31']);
+      expect(container.querySelector('.calendar-day.selected')).toBeNull();
+    });
+
+    it('月の端では止まり、前後の月へははみ出さない', async () => {
+      await panel.activate();
+      day(3).focus();
+
+      press('ArrowUp');
+      expect(focusedDate()).toBe('2026-12-01');
+      press('ArrowLeft');
+      expect(focusedDate()).toBe('2026-12-01');
+
+      day(29).focus();
+      press('ArrowDown');
+      expect(focusedDate()).toBe('2026-12-31');
+    });
+
+    it('日付の上の矢印キーは、一覧用のショートカットやスクロールに渡さない', async () => {
+      await panel.activate();
+      const onDocument = vi.fn();
+      document.addEventListener('keydown', onDocument);
+      day(16).focus();
+
+      const event = press('ArrowDown');
+
+      expect(event.defaultPrevented).toBe(true);
+      expect(onDocument).not.toHaveBeenCalled();
+      document.removeEventListener('keydown', onDocument);
+    });
+
+    it('日付を選んで描画し直しても、フォーカスは選んだ日に残る', async () => {
+      await panel.activate();
+      day(20).focus();
+
+      day(20).click();
+
+      expect(focusedDate()).toBe('2026-12-20');
+      expect(day(20).classList.contains('selected')).toBe(true);
+    });
+  });
+
   describe('セキュリティ（XSSエスケープ）', () => {
     beforeEach(() => {
       panel = new CalendarHistoryPanel(container);
