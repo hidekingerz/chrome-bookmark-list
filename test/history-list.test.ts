@@ -105,3 +105,56 @@ describe('matchesSearchTerm', () => {
     expect(matchesSearchTerm(item, 'gitlab')).toBe(false);
   });
 });
+
+describe('URL の表示（パーセントエンコードを戻す）', () => {
+  const encoded = 'https://ja.wikipedia.org/wiki/%E6%9D%B1%E4%BA%AC';
+
+  it('URL 行は読める形で出し、リンク先は元の URL のまま', () => {
+    const body = render(
+      renderHistoryListItem({
+        url: encoded,
+        title: '東京 - Wikipedia',
+        subtitle: encoded,
+        meta: [],
+      })
+    );
+    expect(body.querySelector('.history-item-url')?.textContent).toBe(
+      'https://ja.wikipedia.org/wiki/東京'
+    );
+    expect(
+      body.querySelector('.history-item-title')?.getAttribute('data-url')
+    ).toBe(encoded);
+    expect(
+      body.querySelector('.history-favicon')?.getAttribute('data-favicon-url')
+    ).toBe(encoded);
+  });
+
+  it('タイトルの無いページは、タイトルも読める形で出し、URL 行は出さない', () => {
+    const body = render(
+      renderHistoryListItem({
+        url: encoded,
+        title: encoded,
+        subtitle: encoded,
+        meta: [],
+      })
+    );
+    expect(body.querySelector('.history-item-title')?.textContent).toBe(
+      'https://ja.wikipedia.org/wiki/東京'
+    );
+    expect(body.querySelector('.history-item-url')).toBeNull();
+  });
+
+  it('URL と同じ文字のタイトルでなければ、タイトルは変えない', () => {
+    const body = render(
+      renderHistoryListItem({
+        url: encoded,
+        title: '100%E6 の話',
+        subtitle: encoded,
+        meta: [],
+      })
+    );
+    expect(body.querySelector('.history-item-title')?.textContent).toBe(
+      '100%E6 の話'
+    );
+  });
+});

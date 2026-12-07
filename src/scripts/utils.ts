@@ -94,3 +94,20 @@ export function getDomain(url: string): string {
     return 'localhost';
   }
 }
+
+/**
+ * 表示用に、URL のパーセントエンコードを戻す（`%E6%9D%B1` → `東`）。
+ * `decodeURI` なので `%2F` や `%3F` などの予約文字は戻さない。
+ * 戻せない URL（`URIError`）と、戻すと制御文字や双方向の書式文字が現れる URL は、元の文字列を返す。
+ * リンク先や検索には使わず、画面に出す文字列にだけ使う。
+ */
+export function decodeUrlForDisplay(url: string): string {
+  let decoded: string;
+  try {
+    decoded = decodeURI(url);
+  } catch {
+    return url;
+  }
+  const unsafe = /[\p{Cc}\u200E\u200F\u202A-\u202E\u2066-\u2069]/u;
+  return unsafe.test(decoded) ? url : decoded;
+}
