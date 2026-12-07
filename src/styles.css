@@ -1535,6 +1535,20 @@ body.dragging-folder {
     align-items: flex-start;
     gap: 2px;
   }
+
+  /* 最近の履歴の行：幅が狭いので、時刻と訪問回数をタイトルの下に横 1 行で出す */
+  .history-list--rows .history-item-content {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .history-list--rows .history-item-meta {
+    grid-column: 1;
+    grid-row: auto;
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 12px;
+    margin-top: 4px;
+  }
 }
 
 /* =========================================================================
