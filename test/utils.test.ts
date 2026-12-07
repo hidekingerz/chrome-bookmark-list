@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  decodeUrlForDisplay,
   escapeHtml,
   filterBookmarks,
   findFolderById,
@@ -443,5 +444,40 @@ describe('ユーティリティ関数', () => {
     it('不正な URL は localhost を返す', () => {
       expect(getDomain('not a url')).toBe('localhost');
     });
+  });
+});
+
+describe('decodeUrlForDisplay', () => {
+  it('日本語のパーセントエンコードを戻す', () => {
+    expect(
+      decodeUrlForDisplay('https://example.com/%E3%83%A1%E3%83%BC%E3%83%AB')
+    ).toBe('https://example.com/メール');
+  });
+
+  it('予約文字（%2F・%3F・%23）は戻さない', () => {
+    expect(decodeUrlForDisplay('https://example.com/a%2Fb%3Fc%23d')).toBe(
+      'https://example.com/a%2Fb%3Fc%23d'
+    );
+  });
+
+  it('不正なエンコードは例外を出さず、元の文字列を返す', () => {
+    expect(decodeUrlForDisplay('https://example.com/%E3%81')).toBe(
+      'https://example.com/%E3%81'
+    );
+  });
+
+  it('戻すと制御文字や双方向の書式文字が出る URL は、元の文字列を返す', () => {
+    expect(decodeUrlForDisplay('https://example.com/a%0Ab')).toBe(
+      'https://example.com/a%0Ab'
+    );
+    expect(decodeUrlForDisplay('https://example.com/%E2%80%AEfdp.exe')).toBe(
+      'https://example.com/%E2%80%AEfdp.exe'
+    );
+  });
+
+  it('エンコードの無い URL はそのまま返す', () => {
+    expect(decodeUrlForDisplay('https://example.com/path')).toBe(
+      'https://example.com/path'
+    );
   });
 });

@@ -291,7 +291,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
 **カレンダーの日付のキーボード操作**: `CalendarHistoryPanel` は今月の日付を `<button>` で描き、ロービングタブインデックス（`tabindex="0"` は 1 つだけ）にする。クリックと `keydown` は `.calendar-days` に 1 回だけ登録したイベント委譲で受ける。矢印・`Home`・`End` は `preventDefault()` と `stopPropagation()` をして、`KeyboardShortcuts` の ↑/↓ とページのスクロールに渡さない。選んだ後の再描画では、描画前に日付にフォーカスがあったときだけ選んだ日にフォーカスを戻す。`activate()` は、まだ日付を選んでいなければ（表示中の月にある）今日を選ぶ。未来の日は `aria-disabled="true"` と `.future` を付け、クリックを無視する（`disabled` にしないのは、矢印キーで通り抜けられるようにするため）。
 
-**最近の履歴の表示**: `HistoryPanel` は絞り込んだ項目を `lastVisitTime` の新しい順に並べ、ローカル時刻の日付ごとに `.history-day-group`（見出し `.history-day-heading` と `.history-list.history-list--rows`）にまとめる。見出しは `formatDayHeading()` が作る。`renderHistoryListItem()` は、`subtitle` が `title` と同じとき URL 行（`.history-item-url`）を描かない。
+**最近の履歴の表示**: `HistoryPanel` は絞り込んだ項目を `lastVisitTime` の新しい順に並べ、ローカル時刻の日付ごとに `.history-day-group`（見出し `.history-day-heading` と `.history-list.history-list--rows`）にまとめる。見出しは `formatDayHeading()` が作る。`renderHistoryListItem()` は、`subtitle` が `title` と同じとき URL 行（`.history-item-url`）を描かない。URL 行と、`title` が `url` と同じときのタイトルは、`decodeUrlForDisplay()`（`src/scripts/utils.ts`、`decodeURI` を使う）で表示用に戻す。重複の判定、`data-url`、`data-favicon-url` には元の文字列を使う。
 
 **名前の入力欄の Enter**: `FolderCreator` / `FolderRenamer` の入力欄は、`keydown` の `Enter` で決定する。`event.isComposing` が true のとき（日本語入力の変換確定）は何もしない。
 

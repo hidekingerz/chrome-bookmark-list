@@ -1,4 +1,4 @@
-import { escapeHtml } from '../../scripts/utils.js';
+import { decodeUrlForDisplay, escapeHtml } from '../../scripts/utils.js';
 
 /**
  * 履歴系パネル（最近の履歴 / 最近閉じたタブ / カレンダーのタイムライン）で
@@ -45,7 +45,10 @@ export function renderHistoryListItem(view: HistoryListItemView): string {
   const urlHtml =
     view.subtitle === view.title
       ? ''
-      : `<div class="history-item-url">${escapeHtml(view.subtitle)}</div>`;
+      : `<div class="history-item-url">${escapeHtml(decodeUrlForDisplay(view.subtitle))}</div>`;
+  // タイトルの無いページは URL がタイトルなので、URL 行と同じく読める形に戻す
+  const titleText =
+    view.title === view.url ? decodeUrlForDisplay(view.title) : view.title;
 
   return `
       <div class="history-item"${attrs}>
@@ -54,7 +57,7 @@ export function renderHistoryListItem(view: HistoryListItemView): string {
           <span class="favicon-placeholder">🌐</span>
         </div>
         <div class="history-item-content">
-          <a href="#" class="history-item-title" data-url="${safeUrl}">${escapeHtml(view.title)}</a>
+          <a href="#" class="history-item-title" data-url="${safeUrl}">${escapeHtml(titleText)}</a>
           ${urlHtml}${metaHtml}
         </div>
       </div>
