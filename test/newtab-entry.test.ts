@@ -6,6 +6,7 @@ import { JSDOM } from 'jsdom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SEARCH_DEBOUNCE_MS } from '../src/constants/index';
 import type { ChromeBookmarkNode } from '../src/types/bookmark';
+import { FakeResizeObserver } from './helpers/fake-resize-observer';
 
 const html = readFileSync(resolve(process.cwd(), 'src/newtab.html'), 'utf8');
 
@@ -20,6 +21,8 @@ const GLOBAL_KEYS = [
   'Node',
   'navigator',
   'requestAnimationFrame',
+  'MutationObserver',
+  'getComputedStyle',
 ] as const;
 
 const tree = (bar: unknown[]): ChromeBookmarkNode[] =>
@@ -101,6 +104,16 @@ describe('newtab.ts（エントリーポイント）', () => {
         configurable: true,
       });
     }
+    // jsdom に ResizeObserver は無いので、代役を置く（カードの並べ方: src/scripts/masonry.ts）
+    saved.set(
+      'ResizeObserver',
+      Object.getOwnPropertyDescriptor(globalThis, 'ResizeObserver')
+    );
+    Object.defineProperty(globalThis, 'ResizeObserver', {
+      value: FakeResizeObserver,
+      writable: true,
+      configurable: true,
+    });
     doc = dom.window.document;
     container = doc.getElementById('bookmarkContainer') as HTMLElement;
     searchInput = doc.getElementById('searchInput') as HTMLInputElement;
@@ -126,6 +139,18 @@ describe('newtab.ts（エントリーポイント）', () => {
         ?.textContent
     ).toContain('Dev');
     expect(titles()).toEqual(['Alpha', 'Beta']);
+  });
+
+  it('起動すると、描いたフォルダのカードを詰めて並べる対象にする', async () => {
+    FakeResizeObserver.reset();
+    getTree().mockResolvedValue(tree([devFolder]));
+
+    await boot();
+    await flush();
+
+    const card = container.querySelector('[data-folder-id="200"]') as Element;
+    expect(container.classList.contains('is-masonry')).toBe(true);
+    expect(FakeResizeObserver.instances[0].targets.has(card)).toBe(true);
   });
 
   it('折りたたんだフォルダは検索で展開表示され、ヘッダーを 1 回クリックすると折りたたまれる', async () => {

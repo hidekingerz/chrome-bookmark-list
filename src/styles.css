@@ -268,6 +268,16 @@ header h1 {
   gap: 25px;
 }
 
+/* 段を作らずに、空いている列から上へ詰める（メーソンリー）。
+   行は 1px。カードがまたぐ行数（高さ + 間隔）は src/scripts/masonry.ts が決めるので、行の間隔は 0 にする。
+   見た目の順番は DOM の順番と変わるが、カードの上端は DOM の順に下がっていく */
+.bookmark-container.is-masonry {
+  grid-auto-rows: 1px;
+  grid-auto-flow: row dense;
+  row-gap: 0;
+  align-items: start;
+}
+
 .bookmark-folder {
   background: var(--surface);
   border: 1px solid var(--border);

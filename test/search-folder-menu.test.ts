@@ -8,6 +8,7 @@ import { JSDOM } from 'jsdom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SEARCH_DEBOUNCE_MS } from '../src/constants/index';
 import type { ChromeBookmarkNode } from '../src/types/bookmark';
+import { FakeResizeObserver } from './helpers/fake-resize-observer';
 
 const html = readFileSync(resolve(process.cwd(), 'src/newtab.html'), 'utf8');
 
@@ -22,6 +23,8 @@ const GLOBAL_KEYS = [
   'Node',
   'navigator',
   'requestAnimationFrame',
+  'MutationObserver',
+  'getComputedStyle',
 ] as const;
 
 const ALPHA = 'https://alpha.example.com/';
@@ -81,6 +84,16 @@ describe('検索中のフォルダのメニューが対象にするブックマ�
         configurable: true,
       });
     }
+    // jsdom に ResizeObserver は無いので、代役を置く（カードの並べ方: src/scripts/masonry.ts）
+    saved.set(
+      'ResizeObserver',
+      Object.getOwnPropertyDescriptor(globalThis, 'ResizeObserver')
+    );
+    Object.defineProperty(globalThis, 'ResizeObserver', {
+      value: FakeResizeObserver,
+      writable: true,
+      configurable: true,
+    });
     doc = dom.window.document;
     container = doc.getElementById('bookmarkContainer') as HTMLElement;
     (

@@ -119,6 +119,7 @@ chrome-bookmark-list/
 │   │   ├── searchInput.ts       # 検索入力のデバウンス
 │   │   ├── history.ts           # 履歴取得API
 │   │   ├── favicon.ts           # favicon 遅延読み込み (loadFavicons)
+│   │   ├── masonry.ts           # ブックマークのカードを詰めて並べる (setupMasonry)
 │   │   ├── bookmarkEvents.ts    # bookmarks-changed イベント発火
 │   │   ├── dom.ts               # DOM ヘルパー (isEditableElement / overlayHost)
 │   │   └── utils.ts             # ブックマーク処理・favicon・エスケープの関数 API
@@ -397,6 +398,12 @@ document.addEventListener('DOMContentLoaded', async () => {
 
 ### 5. スクリプト層のヘルパー (scripts/)
 - `favicon.ts` `loadFavicons(container, imgSelector, urlAttr = 'data-favicon-url')`: img と同じ親要素内の `.favicon-placeholder` を切り替える favicon 遅延読み込み
+- `masonry.ts` `setupMasonry(container)`: ブックマークのカードを、段を作らずに上へ詰めて並べる。`newtab.ts` が起動時に 1 回呼ぶ
+  - CSS（`.bookmark-container.is-masonry`）: grid の行を 1px（`grid-auto-rows: 1px`、`row-gap: 0`）にし、`grid-auto-flow: row dense` と `align-items: start` で、空いている列から詰める
+  - JS: 子要素ごとに `grid-row-end: span <高さ + column-gap の px>`（切り上げ、最小 1）を付ける。カードの間隔は CSS の `column-gap` から読む
+  - 測るタイミング: 子要素が入れ替わった直後（`MutationObserver`）に同期で全部の高さを測る。その後の高さの変化（開閉、幅の変更、文字の大きさ）は `ResizeObserver` で拾う。描いた直後に同期で測らないと、カードが重なった状態が 1 フレーム描かれる
+  - 「読み込み中」「見つかりませんでした」などカード以外の子要素にも、同じように行またぎを付ける
+  - DOM の順番は変えない。CSS の grid-lanes が対象の Chrome で使えるようになったら、この仕組みは置き換えられる
 - `bookmarkEvents.ts` `dispatchBookmarksChanged(action)`: `bookmarks-changed` イベントの発火（action は `BookmarksChangedAction` の union 型）
 - `dom.ts` `isEditableElement(el)`: 入力欄 / contenteditable にフォーカスがあるか
 - `dom.ts` `overlayHost()`: 画面に重ねて出す部品（複数選択のツールバー、コンテキストメニュー）の置き場所。`main` があればその中、無ければ `body`
