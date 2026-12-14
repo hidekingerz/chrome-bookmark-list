@@ -150,7 +150,11 @@ describe('newtab.ts（エントリーポイント）', () => {
 
     const card = container.querySelector('[data-folder-id="200"]') as Element;
     expect(container.classList.contains('is-masonry')).toBe(true);
-    expect(FakeResizeObserver.instances[0].targets.has(card)).toBe(true);
+    expect(
+      FakeResizeObserver.instances.some((observer) =>
+        observer.targets.has(card)
+      )
+    ).toBe(true);
   });
 
   it('折りたたんだフォルダは検索で展開表示され、ヘッダーを 1 回クリックすると折りたたまれる', async () => {
