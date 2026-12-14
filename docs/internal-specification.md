@@ -119,6 +119,7 @@ chrome-bookmark-list/
 │   │   ├── searchInput.ts       # 検索入力のデバウンス
 │   │   ├── history.ts           # 履歴取得API
 │   │   ├── favicon.ts           # favicon 遅延読み込み (loadFavicons)
+│   │   ├── masonry.ts           # ブックマークのカードを詰めて並べる (setupMasonry)
 │   │   ├── bookmarkEvents.ts    # bookmarks-changed イベント発火
 │   │   ├── dom.ts               # DOM ヘルパー (isEditableElement / overlayHost)
 │   │   └── utils.ts             # ブックマーク処理・favicon・エスケープの関数 API
@@ -397,6 +398,14 @@ document.addEventListener('DOMContentLoaded', async () => {
 
 ### 5. スクリプト層のヘルパー (scripts/)
 - `favicon.ts` `loadFavicons(container, imgSelector, urlAttr = 'data-favicon-url')`: img と同じ親要素内の `.favicon-placeholder` を切り替える favicon 遅延読み込み
+- `masonry.ts` `setupMasonry(container)`: ブックマークのカードを、段を作らずに上へ詰めて並べる。`newtab.ts` が起動時に 1 回呼ぶ
+  - CSS（`.bookmark-container.is-masonry`）: grid の行を 1px（`grid-auto-rows: 1px`、`row-gap: 0`）にし、`grid-auto-flow: row dense` と `align-items: start` で、空いている列から詰める
+  - JS: 子要素ごとに `grid-row-end: span <行数>` を付ける。行数は「(高さ + `column-gap`) ÷ 行の実際の高さ」の切り上げで、最小は 1。カードの間隔は CSS の `column-gap` から読む
+  - 行の実際の高さ: 表示を拡大・縮小すると、倍率と画面の表示スケールの組み合わせによって、1px の行がちょうど 1px にならないことがある（表示スケール 100% の画面で、Chrome の表示が 90% のとき約 0.99px）。1px と決めて行数を計算すると、背の高いカードが下のカードに重なる。そのため、`getComputedStyle(container).gridTemplateRows` の先頭の値を、行の実際の高さとして読む。読むのは、表示倍率（`devicePixelRatio`）が前に読んだときから変わったときだけ。隠れているタブの中では読めない。一度も読めていない間は 1px として計算し、読めた後は、前に読んだ値で計算する。隠れている間に表示倍率が変わっていれば、ブックマークのタブが表示されたときに読み直される
+  - 測り直すきっかけ: 子要素の入れ替え、子要素の大きさの変化、ウィンドウの `resize`（表示倍率が変わったときだけ）
+  - 測るタイミング: 子要素が入れ替わった直後（`MutationObserver`）に同期で全部の高さを測る。その後の高さの変化（開閉、幅の変更、文字の大きさ）は `ResizeObserver` で拾う。描いた直後に同期で測らないと、カードが重なった状態が 1 フレーム描かれる
+  - 「読み込み中」「見つかりませんでした」などカード以外の子要素にも、同じように行またぎを付ける
+  - DOM の順番は変えない。CSS の grid-lanes が対象の Chrome で使えるようになったら、この仕組みは置き換えられる
 - `bookmarkEvents.ts` `dispatchBookmarksChanged(action)`: `bookmarks-changed` イベントの発火（action は `BookmarksChangedAction` の union 型）
 - `dom.ts` `isEditableElement(el)`: 入力欄 / contenteditable にフォーカスがあるか
 - `dom.ts` `overlayHost()`: 画面に重ねて出す部品（複数選択のツールバー、コンテキストメニュー）の置き場所。`main` があればその中、無ければ `body`

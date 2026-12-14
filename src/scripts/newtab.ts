@@ -9,6 +9,7 @@ import { UndoManager } from '../components/UndoManager/index.js';
 import { SELECTORS } from '../constants/index.js';
 import type { BookmarkFolder, ChromeBookmarkNode } from '../types/bookmark.js';
 import { loadFavicons } from './favicon.js';
+import { setupMasonry } from './masonry.js';
 import { renderFolder, setupFolderClickHandler } from './newtab-core.js';
 import { setupBookmarkSearch } from './searchInput.js';
 import {
@@ -43,6 +44,8 @@ document.addEventListener('DOMContentLoaded', async (): Promise<void> => {
     console.error('❌ searchInput element not found!');
     return;
   }
+
+  setupMasonry(bookmarkContainer);
 
   // 履歴パネル・カレンダーパネルの初期化（各タブパネル内に構築）
   const historyPanelContainer = document.querySelector(
